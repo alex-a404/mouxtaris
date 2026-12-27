@@ -215,7 +215,7 @@ func toOutageRow(key, source string, r outages.OutageReport, areaKey, areaName s
 		District:    r.District,
 		RawLocation: r.RawLocation(),
 	}
-	if resolved {
+	if resolved && areaKey != "" { // "" = country-wide outage spanning districts
 		row.AreaKey = &areaKey
 	}
 	if t, ok := outages.ParseTime(r.FromDateTime); ok {
