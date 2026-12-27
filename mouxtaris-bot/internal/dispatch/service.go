@@ -35,24 +35,59 @@ func NewService(bot Sender, resolver Resolver, userRepo store.UserRepository) *S
 // Resolve exposes area resolution without sending anything, so callers can
 // log/observe -- or persist -- what a raw outage report resolves to,
 // independent of whether it's new enough to notify subscribers about.
+//
+// A country-wide row concerns every district, so it has no single area.
 func (s *Service) Resolve(outage outages.OutageReport) (areaKey, areaName string, ok bool) {
+	if outage.CountryWide() {
+		return "", countryWideLabel, true
+	}
+	if key, label, ok := s.districtWide(outage); ok {
+		return key, label, true
+	}
 	key, displayName, _, ok := s.resolver.Resolve(outage)
 	return key, displayName, ok
 }
 
+// countryWideLabel is the area shown for an EAC "Pankypria" outage.
+const countryWideLabel = "All of Cyprus"
+
+// districtWide returns the district's area key and display name ("Paphos
+// District") when outage is a district-wide row of a district we know.
+func (s *Service) districtWide(outage outages.OutageReport) (string, string, bool) {
+	if !outage.DistrictWide() {
+		return "", "", false
+	}
+	return s.resolver.DistrictArea(outage.District)
+}
+
 // Notify determines who to notify when outage recieved
 func (s *Service) Notify(ctx context.Context, outage outages.OutageReport) error {
-	areaKey, displayName, matchedSubdistrict, ok := s.resolver.Resolve(outage)
-	if !ok {
-		return fmt.Errorf("dispatch: %w (%q)", ErrUnresolved, outage.RawLocation())
+	var (
+		audience []string
+		msg      string
+	)
+	if outage.CountryWide() {
+		for _, d := range s.resolver.AllDistricts() {
+			audience = append(audience, s.resolver.Subtree(d)...)
+		}
+		msg = renderOutage(outage, countryWideLabel, false)
+	} else if key, label, ok := s.districtWide(outage); ok {
+		audience = s.resolver.Subtree(key)
+		msg = renderOutage(outage, label, false)
+	} else {
+		areaKey, displayName, matchedSubdistrict, ok := s.resolver.Resolve(outage)
+		if !ok {
+			return fmt.Errorf("dispatch: %w (%q)", ErrUnresolved, outage.RawLocation())
+		}
+		audience = s.resolver.Audience(areaKey)
+		msg = renderOutage(outage, displayName, matchedSubdistrict)
 	}
 
-	userIDs, err := s.userRepo.SubscribersForAreas(ctx, s.resolver.Audience(areaKey))
+	userIDs, err := s.userRepo.SubscribersForAreas(ctx, audience)
 	if err != nil {
 		return fmt.Errorf("dispatch: find subscribers: %w", err)
 	}
 
-	msg := renderOutage(outage, displayName, matchedSubdistrict)
 	var sendErr error
 	for _, id := range userIDs {
 		m := tgbotapi.NewMessage(id, msg)

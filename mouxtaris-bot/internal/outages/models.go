@@ -50,6 +50,36 @@ type OutageReport struct {
 	CustomPartOfArea string      `json:"part_of_area"`
 }
 
+// CountryWide reports whether EAC filed this outage under its "Pankypria"
+// (Παγκύπρια, "all of Cyprus") pseudo-province, which comes with no area
+// cells: it concerns every district.
+func (o *OutageReport) CountryWide() bool {
+	d := strings.ToLower(o.District)
+	for _, s := range []string{"pankypr", "pancypr", "pagkypr", "παγκύπρ", "παγκυπρ"} {
+		if strings.Contains(d, s) {
+			return true
+		}
+	}
+	return false
+}
+
+// DistrictWide reports whether o is a power outage that EAC filed under a
+// real district with no place names at all (village and area cells "-"),
+// e.g. a "Pafos" fault row: it concerns the whole district. Water (EOA)
+// rows are excluded: there a blank location means extraction failed, and
+// that must not broadcast to a whole district.
+func (o *OutageReport) DistrictWide() bool {
+	if o.OutageType != OutageTypePower || o.CountryWide() || strings.TrimSpace(o.District) == "" {
+		return false
+	}
+	return blankCell(o.TownVillage) && blankCell(o.AreaSubdistrict)
+}
+
+func blankCell(s string) bool {
+	s = strings.TrimSpace(s)
+	return s == "" || strings.Trim(s, "-–—") == ""
+}
+
 func (o *OutageReport) StatusLabel() string {
 	if o.OutageCause == OutageCauseFault {
 		return "fault reported"

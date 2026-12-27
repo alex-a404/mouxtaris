@@ -73,6 +73,40 @@ class EACRow:
         self.key = hashlib.sha1(basis.encode()).hexdigest()[:16]
         return self
 
+# Country-wide faults: EAC files an all-of-Cyprus fault under the
+# pseudo-province "Pankypria" (Παγκύπρια), flagged with a red "*" marker span
+# (seen as "Pankypria *") and with every area cell empty. The dispatcher
+# alerts every subscriber for it.
+PANKYPRIA_RE = re.compile(r"pankypr|pancypr|pagkypr|παγκ[υύ]πρ", re.I)
+MARKER_CLASS = re.compile(r"pankypria-marker")
+
+def is_pankypria(district: str) -> bool:
+    return bool(PANKYPRIA_RE.search(district))
+
+def province_cell(td) -> str:
+    """Province text without the Pankypria marker span (or a bare trailing "*")."""
+    for span in td.find_all(class_=MARKER_CLASS):
+        span.decompose()
+    return re.sub(r"\s*\*+$", "", cell(td.get_text(" ")))
+
+def snapshot(html: str) -> None:
+    """Keep a copy of a page that carried a Pankypria row, for reference.
+    One file per distinct page; the newest 100 are kept."""
+    d = os.path.join(os.environ.get("STATE_DIRECTORY") or "/tmp", "snapshots")
+    try:
+        os.makedirs(d, exist_ok=True)
+        digest = hashlib.sha1(html.encode()).hexdigest()[:10]
+        if any(n.endswith(f"-{digest}.html") for n in os.listdir(d)):
+            return
+        path = os.path.join(d, f"eac-{datetime.now(TZ):%Y%m%d-%H%M%S}-{digest}.html")
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(html)
+        print(f"saved Pankypria page snapshot {path}", file=sys.stderr)
+        for old in sorted(os.listdir(d))[:-100]:
+            os.remove(os.path.join(d, old))
+    except OSError as e:
+        print(f"snapshot failed: {e}", file=sys.stderr)   # never fail the cycle
+
 def section_of(table) -> str | None:
     marker = table.find_previous(string=SECTION_RE)
     if not marker:
@@ -91,9 +125,10 @@ def parse_page(html: str) -> list[EACRow]:
         if sec is None:
             continue
         for tr in table.find_all("tr"):
-            cells = [cell(td.get_text(" ")) for td in tr.find_all("td")]
-            if len(cells) < 6:
+            tds = tr.find_all("td")
+            if len(tds) < 6:
                 continue
+            cells = [province_cell(tds[0])] + [cell(td.get_text(" ")) for td in tds[1:]]
             joined = " ".join(cells).lower()
             if any(h in joined for h in EMPTY_HINTS):
                 continue
@@ -128,6 +163,8 @@ def get_outages() -> List[dict]:
         # which would clear every live EAC outage on the dispatcher.
         raise RuntimeError("EAC page has no outage tables; layout changed?")
     out = parse_page(html)
+    if any(is_pankypria(r.district) for r in out):
+        snapshot(html)
     uniq = {}
     for row in out:
         uniq.setdefault(row.key, asdict(row))
