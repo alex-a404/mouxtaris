@@ -80,12 +80,81 @@
     "parent_key": "Q556055"
   },
   "Q56037497": {
-    "name_en": "Nicosia;Lefkosia"
+    "name_en": "Nicosia;Lefkosia",
+    "aliases": [
+      "Παλουριώτισσα",
+      "Palouriotissa"
+    ]
   },
   "Q28870916": {
     "aliases": [
       "Αριέλ",
       "Ariel"
     ]
+  },
+  "Agios Theodoros Larnakas": {
+    "name_en": "Agios Theodoros Larnakas;Agios Theodoros Skarinou;Άγιος Θεόδωρος Σκαρίνου"
+  },
+  "Pyrga Larnacas": {
+    "aliases": [
+      "Moni Stavrovouniou",
+      "Μονή Σταυροβουνίου",
+      "Stavrovouni"
+    ]
+  },
+  "Q7168940": {
+    "name_en": "Pervolia;Perivolia Larnakas;Περιβόλια Λάρνακας"
+  },
+  "Malounta": {
+    "name_en": "Malounta;Malounta Lefkosias;Μαλούντα Λευκωσίας"
+  },
+  "Q2430447": {
+    "name_en": "Latsia;Latsia (Lakkia)"
+  },
+  "Q3353547": {
+    "aliases": [
+      "Kolossi (Synoikismos)",
+      "Κολόσσι (Συνοικισμός)"
+    ]
+  },
+  "Πεντάκωμο": {
+    "aliases": [
+      "Akti Kyverniti",
+      "Ακτή Κυβερνήτη",
+      "Governor's Beach"
+    ]
+  },
+  "Achna": {
+    "aliases": [
+      "Dasaki Achnas",
+      "Δασάκι Άχνας"
+    ]
+  },
+  "Q2538717": {
+    "aliases": [
+      "Kolpos Korallion",
+      "Κόλπος Κοραλλίων",
+      "Coral Bay"
+    ]
+  },
+  "Q47313340": {
+    "aliases": [
+      "Lakki (Latsi)",
+      "Latsi",
+      "Latchi",
+      "Λατσί"
+    ]
+  },
+  "Agia Barbara": {
+    "name_en": "Agia Barbara;Agia Varvara;Αγία Βαρβάρα"
+  },
+  "Agios Ioannis Pafou": {
+    "name_en": "Agios Ioannis Pafou;Agios Ioannis-Salamiou"
+  },
+  "Agios Nikolaos Pafou": {
+    "name_en": "Agios Nikolaos Pafou;Agios Nikolaos-Salamiou"
+  },
+  "Milia Pafou": {
+    "name_en": "Milia Pafou;Milia - Pafos"
   }
 }
