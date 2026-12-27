@@ -33,9 +33,9 @@ jobs:
           sudo restorecon -v dispatcher bot
           sudo systemctl restart mouxtaris-dispatcher mouxtaris-bot
 
-      - name: Ensure EOA scraper venvs
+      - name: Ensure scraper venvs
         run: |
-          for svc in eoa-pafos-service eoa-lefkosia-service eoa-lemesos-service; do
+          for svc in aik-service eoa-pafos-service eoa-lefkosia-service eoa-lemesos-service; do
             cd ~/opt/mouxtaris/$svc
             [ -d .venv ] || python3.11 -m venv .venv
             .venv/bin/pip install --quiet --upgrade pip
@@ -52,6 +52,6 @@ jobs:
             cd - > /dev/null
           done
 
-      - name: Restart water-outage scrapers
+      - name: Restart scrapers
         run: |
-          sudo systemctl restart mouxtaris-eoa-pafos mouxtaris-eoa-lefkosia mouxtaris-eoa-lemesos
+          sudo systemctl restart mouxtaris-eac mouxtaris-eoa-pafos mouxtaris-eoa-lefkosia mouxtaris-eoa-lemesos
